@@ -277,7 +277,74 @@ type Paint = {
   glowScale: number;
   w: number;
   h: number;
+  /** The unlit tube, drawn once and reused every frame. See tubeOf(). */
+  tube?: Tube;
 };
+
+/* The tube never changes between frames, and stroking its long, wavy outlines is the most expensive part of a
+ * twisted rope. So it is drawn once into images: `under` goes below the light, `over` on top of it. */
+type TubePart = { under: HTMLCanvasElement; over: HTMLCanvasElement } | null; // null: nothing on this side
+type Tube = { key: string; back: TubePart; front: TubePart };
+
+function drawTube(P: Paint, path: Path2D, o: RopeOptions, isFront: boolean, stale: () => void): TubePart {
+  const W = o.tubeWidth;
+  const layer = () => {
+    const c = document.createElement("canvas");
+    c.width = P.back.canvas.width;
+    c.height = P.back.canvas.height;
+    c.addEventListener("contextrestored", stale); // the browser dropped the image: draw it again
+    const ctx = c.getContext("2d");
+    if (ctx) {
+      ctx.setTransform(P.dpr, 0, 0, P.dpr, 0, 0);
+      ctx.lineJoin = "round";
+      // Flat ends, so where the rope hands over between the "behind" and "in front" canvases the two halves
+      // meet without a bump.
+      ctx.lineCap = "butt";
+    }
+    return ctx;
+  };
+  const under = layer();
+  const over = layer();
+  if (!under || !over) return null;
+
+  // the tube: a dark rim, then the frosted body
+  const tube = parseColor(o.tubeColor);
+  under.strokeStyle = "rgba(0,0,0,.5)";
+  under.lineWidth = W + 2.4;
+  under.stroke(path);
+  under.strokeStyle = rgba(tube[0], tube[1], tube[2], 0.34);
+  under.lineWidth = W;
+  under.stroke(path);
+
+  // a thin highlight along the top-left of the tube, and the stretch behind the border a little darker
+  over.save();
+  over.translate(-W * 0.16, -W * 0.2);
+  over.strokeStyle = "rgba(255,255,255,.2)";
+  over.lineWidth = Math.max(0.8, W * 0.2);
+  over.stroke(path);
+  over.restore();
+  if (!isFront) {
+    over.strokeStyle = "rgba(0,0,0,.28)";
+    over.lineWidth = W + 1;
+    over.stroke(path);
+  }
+  return { under: under.canvas, over: over.canvas };
+}
+
+/** The tube images, redrawn only when its color or thickness changes (a new shape or size makes a new Paint). */
+function tubeOf(P: Paint, L: Layout, o: RopeOptions): Tube {
+  const key = `${o.tubeColor}|${o.tubeWidth}`;
+  if (P.tube?.key === key) return P.tube;
+  const stale = () => {
+    P.tube = undefined;
+  };
+  P.tube = {
+    key,
+    back: L.front.includes(0) ? drawTube(P, L.backPath, o, false, stale) : null,
+    front: L.front.includes(1) ? drawTube(P, L.frontPath, o, true, stale) : null,
+  };
+  return P.tube;
+}
 
 function paint(P: Paint, L: Layout, colors: Float32Array, o: RopeOptions) {
   const { M, px, py, nx, ny, front, sc, nearIdx, nearW } = L;
@@ -301,31 +368,21 @@ function paint(P: Paint, L: Layout, colors: Float32Array, o: RopeOptions) {
     sc[s * 3 + 2] = Math.min(1, b * gain);
   }
 
-  const tube = parseColor(o.tubeColor);
-  const body = rgba(tube[0], tube[1], tube[2], 0.34);
-
-  const layers: [CanvasRenderingContext2D, Path2D, number, boolean][] = [
-    [P.back, L.backPath, 0, false],
-    [P.front, L.frontPath, 1, true],
+  const tube = tubeOf(P, L, o);
+  const layers: [CanvasRenderingContext2D, TubePart, number][] = [
+    [P.back, tube.back, 0],
+    [P.front, tube.front, 1],
   ];
-  for (const [ctx, path, which, isFront] of layers) {
-    ctx.setTransform(P.dpr, 0, 0, P.dpr, 0, 0);
-    ctx.clearRect(0, 0, P.w, P.h);
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
+  for (const [ctx, part, which] of layers) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = "source-over";
-    // the tube: a dark rim, then the frosted body. Flat ends, so where the rope hands over between the
-    // "behind" and "in front" canvases the two halves meet without a bump.
-    ctx.lineCap = "butt";
-    ctx.strokeStyle = "rgba(0,0,0,.5)";
-    ctx.lineWidth = W + 2.4;
-    ctx.stroke(path);
-    ctx.strokeStyle = body;
-    ctx.lineWidth = W;
-    ctx.stroke(path);
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    if (!part) continue;
+    ctx.drawImage(part.under, 0, 0);
 
     // the light: one short segment per stretch, added onto the body
     // Each stretch is a quad that shares its edges with its neighbours, so the sum is seamless.
+    ctx.setTransform(P.dpr, 0, 0, P.dpr, 0, 0);
     ctx.globalCompositeOperation = "lighter";
     const quad = (s: number, half: number) => {
       ctx.beginPath();
@@ -349,20 +406,9 @@ function paint(P: Paint, L: Layout, colors: Float32Array, o: RopeOptions) {
       ctx.fillStyle = rgb((r * 0.5 + 0.5 * hot) * 0.55, (g * 0.5 + 0.5 * hot) * 0.55, (b * 0.5 + 0.5 * hot) * 0.55);
       quad(s, W * 0.18);
     }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = "source-over";
-
-    // a thin highlight along the top-left of the tube, and the stretch behind the border a little darker
-    ctx.save();
-    ctx.translate(-W * 0.16, -W * 0.2);
-    ctx.strokeStyle = "rgba(255,255,255,.2)";
-    ctx.lineWidth = Math.max(0.8, W * 0.2);
-    ctx.stroke(path);
-    ctx.restore();
-    if (!isFront) {
-      ctx.strokeStyle = "rgba(0,0,0,.28)";
-      ctx.lineWidth = W + 1;
-      ctx.stroke(path);
-    }
+    ctx.drawImage(part.over, 0, 0);
   }
 
   // the glow: the same colors, wider, on a small canvas that CSS blurs
