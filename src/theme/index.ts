@@ -906,8 +906,8 @@ const THEME_PALETTES: Partial<Record<ThemeName, Record<string, PaletteVariant>>>
             border: 'embrujo',
         },
     },
-    // Orgullo: dos paletas con el logo distinto. Arcoíris: logo de un solo color sobre un menú en degradado. Medianoche:
-    // las letras de colores del tema sobre un menú oscuro
+    // Orgullo: Arcoíris es la clara, con el logo de un solo color sobre un menú en degradado; Medianoche y Cuerda LED son oscuras, con
+    // las letras de colores del tema, aclaradas para leerse sobre su menú
     pride: {
         arcoiris: {
             label: 'Arcoíris',
@@ -1016,54 +1016,54 @@ const THEME_PALETTES: Partial<Record<ThemeName, Record<string, PaletteVariant>>>
             logoColors: ['#FF5263', '#FF9A3D', '#FFE45C', '#3DDC84', '#5C9DFF', '#B981FF', '#FFAFD2', '#7FE3F7', '#F5C45E'],
             logoOutlines: { all: false },
         },
-        // Cuerda LED: oscura para que brille la cuerda arcoíris del borde (components/borders/rope-lights). El color lo pone la
-        // cuerda, así que todo lo demás es neutro: negro violáceo, tarjetas oscuras de un solo tono y un acento lila claro
+        // Cuerda LED: un cuarto a oscuras donde la única luz es la cuerda arcoíris del borde (components/borders/rope-lights). Las
+        // tarjetas son como vidrio negro que la refleja: un color de neón en la esquina de arriba que se apaga hasta casi negro. Solo
+        // tonos fríos y magenta (los cálidos, tan oscuros, se vuelven marrón: esos los pone la cuerda) y un acento violeta eléctrico
         cuerda: {
             label: 'Cuerda LED',
             colors: {
-                FONDO_PAGINA: '#07050F',      // casi negro con matiz violeta: la página, para que la cuerda destaque
+                FONDO_PAGINA: '#06040C',      // casi negro con matiz violeta: la página, para que la cuerda destaque
                 CELESTE_PRINCIPAL: '#F4EEFF', // lila casi blanco: píldoras, campos y texto sobre lo oscuro
-                AZUL_PRINCIPAL: '#17122E',    // azul-negro: menú, diálogos y texto sobre claro
+                AZUL_PRINCIPAL: '#1A1338',    // violeta casi negro: menú, diálogos y texto sobre claro
                 BORDE_TABLERO: '#C9C6D8',     // gris lila: el del tubo apagado de la cuerda (el borde lo dibuja ella)
-                AZUL_SECUNDARIO: '#C9B8FF',   // lila claro: el único acento (pestaña activa, tiradores)
+                AZUL_SECUNDARIO: '#A985FF',   // violeta eléctrico: el único acento (pestaña activa, tiradores)
                 ROJO: '#FF5C6C',              // rojo coral: alertas, desconectado, botón de pánico
                 ROJO_SUAVE: '#FF8FA3',        // rosa coral: botones de detener / borrar
                 AMARILLO: '#FFD166',          // oro claro: avisos
                 VERDE: '#4ADE80',             // verde: conectado, interruptores activos
-                TEXTO_SOBRE_ROJO: '#17122E',  // sobre el coral se lee mejor la tinta oscura que el blanco
+                TEXTO_SOBRE_ROJO: '#1A1338',  // sobre el coral se lee mejor la tinta oscura que el blanco
             },
             cards: {
                 // Principal
-                controlSeguridad: { fondo: '#1F1747', tinta: '#F4EEFF' }, // índigo
-                animations: { fondo: '#102A43', tinta: '#F4EEFF' }, // azul petróleo
-                texto: { fondo: '#2E1245', tinta: '#F4EEFF' }, // ciruela
-                led: { fondo: '#1F1747', tinta: '#F4EEFF' }, // índigo
-                cameras: { fondo: '#2E1245', tinta: '#F4EEFF' }, // ciruela
-                postureControl: { fondo: '#102A43', tinta: '#F4EEFF' }, // azul petróleo
+                controlSeguridad: { fondo: '#571452', tinta: '#F4EEFF', gradient: ['#571452', '#110C22'] }, // magenta
+                animations: { fondo: '#17398A', tinta: '#F4EEFF', gradient: ['#17398A', '#110C22'] }, // azul
+                texto: { fondo: '#0A5062', tinta: '#F4EEFF', gradient: ['#0A5062', '#110C22'] }, // turquesa
+                led: { fondo: '#3D1C86', tinta: '#F4EEFF', gradient: ['#3D1C86', '#110C22'] }, // violeta
+                cameras: { fondo: '#3D1C86', tinta: '#F4EEFF', gradient: ['#3D1C86', '#110C22'] }, // violeta
+                postureControl: { fondo: '#571452', tinta: '#F4EEFF', gradient: ['#571452', '#110C22'] }, // magenta
                 // Servicios
-                webService: { fondo: '#1F1747', tinta: '#F4EEFF' }, // índigo
-                audioService: { fondo: '#2E1245', tinta: '#F4EEFF' }, // ciruela
-                breathingBody: { fondo: '#1F1747', tinta: '#F4EEFF' }, // índigo
-                movement: { fondo: '#2E1245', tinta: '#F4EEFF' }, // ciruela
-                headMovement: { fondo: '#102A43', tinta: '#F4EEFF' }, // azul petróleo
-                pictureService: { fondo: '#102A43', tinta: '#F4EEFF' }, // azul petróleo
-                autonomousLife: { fondo: '#102A43', tinta: '#F4EEFF' }, // azul petróleo
-                tracker: { fondo: '#2E1245', tinta: '#F4EEFF' }, // ciruela
-                tabletVisibility: { fondo: '#1F1747', tinta: '#F4EEFF' }, // índigo
+                webService: { fondo: '#571452', tinta: '#F4EEFF', gradient: ['#571452', '#110C22'] }, // magenta
+                audioService: { fondo: '#3D1C86', tinta: '#F4EEFF', gradient: ['#3D1C86', '#110C22'] }, // violeta
+                breathingBody: { fondo: '#17398A', tinta: '#F4EEFF', gradient: ['#17398A', '#110C22'] }, // azul
+                movement: { fondo: '#0A5062', tinta: '#F4EEFF', gradient: ['#0A5062', '#110C22'] }, // turquesa
+                headMovement: { fondo: '#3D1C86', tinta: '#F4EEFF', gradient: ['#3D1C86', '#110C22'] }, // violeta
+                pictureService: { fondo: '#17398A', tinta: '#F4EEFF', gradient: ['#17398A', '#110C22'] }, // azul
+                autonomousLife: { fondo: '#0A5062', tinta: '#F4EEFF', gradient: ['#0A5062', '#110C22'] }, // turquesa
+                tracker: { fondo: '#17398A', tinta: '#F4EEFF', gradient: ['#17398A', '#110C22'] }, // azul
+                tabletVisibility: { fondo: '#571452', tinta: '#F4EEFF', gradient: ['#571452', '#110C22'] }, // magenta
                 // Scripts
-                quickAction: { fondo: '#1F1747', tinta: '#F4EEFF' }, // índigo
-                hotWords: { fondo: '#102A43', tinta: '#F4EEFF' }, // azul petróleo
-                scriptsCreator: { fondo: '#2E1245', tinta: '#F4EEFF' }, // ciruela
+                quickAction: { fondo: '#571452', tinta: '#F4EEFF', gradient: ['#571452', '#110C22'] }, // magenta
+                hotWords: { fondo: '#0A5062', tinta: '#F4EEFF', gradient: ['#0A5062', '#110C22'] }, // turquesa
+                scriptsCreator: { fondo: '#3D1C86', tinta: '#F4EEFF', gradient: ['#3D1C86', '#110C22'] }, // violeta
             },
-            sinfonia: { fondo: '#17122E' },
-            // Las tarjetas oscuras se parecen a la página oscura: un contorno lila tenue las separa
-            cardOutline: 'rgba(201, 184, 255, 0.3)',
-            // Menú oscuro: un halo lila para el azul, el violeta y el marrón de la estrella
-            logoOutlines: {
-                O: { color: '#7A6EDB', size: 1 },
-                N2: { color: '#7A6EDB', size: 1 },
-                star: { color: '#7A6EDB', size: 1 },
-            },
+            sinfonia: { fondo: '#1A1338' },
+            // El menú, del mismo vidrio que las tarjetas
+            logoGradient: ['#2C1F63', '#110C22'],
+            // Un filo violeta tenue, para que la parte oscura de cada tarjeta no se pierda en la página
+            cardOutline: 'rgba(169, 133, 255, 0.3)',
+            // Los colores del logo en versión neón (los mismos que Medianoche, con la estrella en lila): se leen sin contornos
+            logoColors: ['#FF5263', '#FF9A3D', '#FFE45C', '#3DDC84', '#5C9DFF', '#B981FF', '#FFAFD2', '#7FE3F7', '#D9CCFF'],
+            logoOutlines: { all: false },
             border: 'cuerda',
         },
     },
