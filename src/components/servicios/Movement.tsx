@@ -3,6 +3,7 @@ import { useRos } from '../../contexts/RosContext';
 import { createService } from '../../services/RosManager';
 import { usePanicListener } from '../../services/panic';
 import { COLORS } from '../../theme';
+import { isEditingDecor } from '../../theme/decorStore';
 import * as ROSLIB from 'roslib';
 
 // Extraemos los keycodes fuera del componente para mejor rendimiento
@@ -138,6 +139,8 @@ const Movement = () => {
     }, [publishTwist, stopHold]);
 
     const handleKeyDown = useCallback((event: KeyboardEvent) => {
+        // Decorando las tarjetas, las teclas no mueven el robot (soltarlas sí se atiende, por si había una presionada)
+        if (isEditingDecor()) return;
         const target = event.target as HTMLElement | null;
         const isInput = ["input", "textarea", "select"].includes(target?.localName ?? '') || 
                         target?.isContentEditable === true;

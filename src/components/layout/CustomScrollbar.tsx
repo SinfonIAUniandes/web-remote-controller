@@ -162,7 +162,7 @@ const CustomScrollbar = ({
             // La barra queda encima del contenido: reenvía la rueda al contenedor que scrollea
             onWheel={(event) => scrollRef.current?.scrollBy({ top: event.deltaY })}
             // Por defecto, top/bottom ≈ radio de la esquina del marco, para no chocar con la curva del borde
-            className={`absolute z-20 w-3.5 flex-col items-center gap-1 transition-opacity duration-200 ${className} ${
+            className={`absolute z-14 w-3.5 flex-col items-center gap-1 transition-opacity duration-200 ${className} ${
                 metrics.scrollable ? "opacity-100" : "pointer-events-none opacity-0"
             }`}
             style={{ "--sb-color": color, "--sb-accent": accent } as React.CSSProperties}

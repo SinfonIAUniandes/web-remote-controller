@@ -38,20 +38,21 @@
 }
 
 /*
- * Degradado de las tarjetas (`cardGradient` de la paleta, ver theme.ts). Se pinta como imagen de fondo sobre el color de
- * cada tarjeta; así los componentes no cambian y el color liso queda de respaldo. La tarjeta es el hijo directo de su
- * <CardTone>, salvo en los componentes que la envuelven en otro elemento: ese lleva `data-card-passthrough` (no se pinta)
- * y la tarjeta de dentro `data-card-surface`. `!important` porque muchas tarjetas fijan `background` en línea, que si no
- * pisaría la imagen.
+ * Degradado de una tarjeta (`gradient` en su entrada de la paleta, ver theme/index.ts). <CardTone> pone el atributo y la variable
+ * solo en las que lo llevan, y aquí se pinta como imagen de fondo sobre el color de la tarjeta; así los componentes no cambian y el color liso queda de respaldo. <CardTone> es un envoltorio sin caja
+ * (`data-card-tone`) que contiene la caja de Decorated, y la tarjeta es hijo de esa caja (`[data-card-tone] > * > …`), salvo
+ * en los componentes que la envuelven en otro elemento: ese lleva `data-card-passthrough` (no se pinta) y la tarjeta de
+ * dentro `data-card-surface`. Las figuras de la caja (`data-fig`) tampoco se pintan. `!important` porque muchas tarjetas
+ * fijan `background` en línea, que si no pisaría la imagen.
  */
-:root[data-card-gradient] [data-card-tone] > :not([data-card-passthrough]),
-:root[data-card-gradient] [data-card-surface] {
+[data-card-tone][data-card-gradient] > * > :not([data-card-passthrough]):not([data-fig]),
+[data-card-tone][data-card-gradient] [data-card-surface] {
     background-image: var(--c-card-gradient) !important;
 }
 
 /* Contorno fino de las tarjetas (`cardOutline` de la paleta). Mismas tarjetas que el degradado; `outline` no ocupa
    espacio ni choca con las sombras que algunas tarjetas ya llevan */
-:root[data-card-outline] [data-card-tone] > :not([data-card-passthrough]),
+:root[data-card-outline] [data-card-tone] > * > :not([data-card-passthrough]):not([data-fig]),
 :root[data-card-outline] [data-card-surface] {
     outline: 1.5px solid var(--c-card-outline);
 }

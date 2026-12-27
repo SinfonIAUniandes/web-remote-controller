@@ -87,14 +87,17 @@ src/
   index.css           Tailwind, breakpoint `desk`, degradado/contorno de tarjetas, botón de pánico
   fonts.css           Tipografías
   components/
-    layout/           Menú lateral, scroll, CardTone, bordes del tablero
+    layout/           Menú lateral, scroll, CardTone, píldoras sobre el borde del tablero
+    decorator/        Decorated y las figuras (bolas, acebo, moños...) que se pintan sobre las tarjetas
+    decor-editor/     Editor de esas figuras en la propia app (solo con `npm run dev`)
+    borders/          Bordes decorativos del tablero que elige cada paleta (luces de Navidad...)
     status/           Batería, IP, sliders (velocidad/volumen) y botón de pánico
     principal/        Tarjetas de la pestaña Principal
       leds/           Modales de LEDs (todos, pecho, orejas, cara) y selectores de color
     servicios/        Tarjetas de la pestaña Servicios
     scripts/          Tarjetas de la pestaña Scripts
   theme/              TODO lo relacionado con temas (ver abajo)
-  hooks/              useBatteryLevel, useIpStatus, useScrollHints, useAnimations
+  hooks/              useBatteryLevel, useIpStatus, useScrollHints, useAnimations, useIsDesk, useMediaQuery, usePillsLayout
   services/           RosManager (roslibjs), scriptExecutor, panic
   contexts/           RosContext (conexión y estado global del robot)
   utils/              Validación de IP, límites de volumen
@@ -115,16 +118,17 @@ tema solo cambia el valor de esas variables.
 | --------------------- | ----------------------------------------------------------------------------------------- |
 | `index.ts`            | Paleta base, paletas de cada tema (`THEME_PALETTES`) y `applyTheme()`                     |
 | `SinfoniaLogo.tsx`    | El logo SVG: colores de las letras de cada tema (`THEMES`), nombres (`THEME_LABELS`) y contornos |
-| `images.ts`           | Imágenes que cambian con el tema (el Pepper de cada pestaña)                              |
+| `images.ts`           | Imágenes que cambian con el tema o con la paleta (el Pepper de cada pestaña)              |
 | `useTheme.ts`         | Hook con el tema/paleta actual; lo guarda en `localStorage` (`logo_theme`, `theme_palette`) |
-| `useThemeImage.ts`    | Hook que devuelve la imagen del tema activo                                               |
-| `ThemeModal.tsx`      | El modal para elegir tema y paleta                                                        |
+| `useThemeImage.ts`    | Hook que devuelve la imagen del tema y la paleta activos                                  |
+| `ThemeModal.tsx`      | El modal de apariencia: tema, paleta y sitio de las píldoras                              |
 
 ### Tema vs. paleta
 
 - Un **tema** es una identidad: Original, Orgullo, Navidad, Halloween, San Valentín. Define las letras del logo y las imágenes.
 - Un tema puede tener varias **paletas** (variantes de color): p. ej. Orgullo tiene *Arcoíris* y *Medianoche*, Navidad
-  tiene *Clásica*, *Diciembre*, *Rudolf* y *Vino*. La primera de cada tema es la predeterminada.
+  tiene *Clásica*, *Diciembre*, *Rudolf* y *Vino*. La primera de cada tema es la predeterminada. Original tiene *Original* y
+  *OG*: las dos con los colores de siempre; *OG* solo cambia las imágenes (las de antes).
 - Un tema que no aparece en `THEME_PALETTES` usa los colores originales (solo cambia el logo y las imágenes).
 
 ### Cómo se aplica un tema
@@ -140,27 +144,96 @@ tema solo cambia el valor de esas variables.
 
 ### Qué puede definir una paleta
 
-Una paleta (`PaletteVariant` en `index.ts`) tiene `label`, `colors` y estas opciones, todas opcionales:
+Una paleta (`PaletteVariant` en `index.ts`) tiene `label`, `colors`, `cards` y `sinfonia`, y estas opciones, todas opcionales:
 
 | Campo           | Para qué sirve                                                                                      |
 | --------------- | --------------------------------------------------------------------------------------------------- |
-| `colors`        | Cualquier subconjunto de los colores (`FONDO_PAGINA`, `CELESTE_PRINCIPAL`, `AZUL_PRINCIPAL`, `AZUL_SECUNDARIO`, `ROJO`, `AMARILLO`, `VERDE`, `BORDE_TABLERO`, `LOGO_FONDO`...) |
-| `cards`         | Tonos `{ fondo, tinta }` que se reparten entre las tarjetas de cada pestaña, en orden y dando la vuelta |
-| `cardGradient`  | Degradado (de arriba abajo) pintado sobre **todas** las tarjetas                                    |
+| `colors`        | Cualquier subconjunto de los colores (`FONDO_PAGINA`, `CELESTE_PRINCIPAL`, `AZUL_PRINCIPAL`, `AZUL_SECUNDARIO`, `ROJO`, `AMARILLO`, `VERDE`, `BORDE_TABLERO`...) |
+| `cards`         | **Obligatorio.** El color de cada tarjeta, explícito: una entrada por tarjeta (`CardId`) con `{ fondo, tinta, gradient? }` (`gradient`: colores de un degradado en diagonal sobre `fondo`); ya no hay tonos que se repartan solos |
+| `sinfonia`      | **Obligatorio.** El color del menú lateral (la tarjeta del logo): `{ fondo }`, en vez del antiguo `LOGO_FONDO` |
 | `cardOutline`   | Contorno fino de las tarjetas (útil si son parecidas al fondo de la página)                         |
 | `logoColors`    | Colores de las letras del logo propios de la paleta (si no, se usan los del tema)                   |
 | `logoOutlines`  | Contornos por letra del logo (`S, I, N1, F, O, N2, i, A, star` o `all`; `false` quita el contorno)  |
-| `logoGradient`  | Degradado para el fondo del menú lateral (donde va el logo), con `LOGO_FONDO` de respaldo           |
+| `logoGradient`  | Degradado para el fondo del menú lateral (donde va el logo), con `sinfonia.fondo` de respaldo        |
+| `border`        | Borde decorativo para el marco del tablero (id de `components/borders`, p. ej. `'luces'`); sin él, el tablero lleva la línea lisa de `BORDE_TABLERO` |
+| `snow`          | Nieve que cae por toda la pantalla (opciones de `SnowOverlay`: `density`, `size`, `wind`...)         |
 
 Cómo se logra el efecto en las tarjetas (`components/layout/CardTone.tsx`): cada tarjeta va envuelta en
-`<CardTone index={n}>`, que redefine **solo para esa tarjeta** `AZUL_PRINCIPAL` (= el fondo de la tarjeta) y
-`CELESTE_PRINCIPAL` (= la tinta de lo que va encima). Así los componentes internos se adaptan solos sin cambiar. El
-degradado y el contorno los pinta `index.css` con atributos `data-card-gradient` / `data-card-outline` en `<html>`.
+`<CardTone card="animations">` (el id de `CardId`), que redefine **solo para esa tarjeta** `AZUL_PRINCIPAL` (= el fondo de
+la tarjeta) y `CELESTE_PRINCIPAL` (= la tinta de lo que va encima) con lo que la paleta dice en `cards[id]`. Así los
+componentes internos se adaptan solos sin cambiar. El degradado y el contorno los pinta `index.css` con los atributos
+`data-card-gradient` (en el envoltorio de la tarjeta que lo lleva) y `data-card-outline` (en `<html>`).
 
-### Imágenes por tema
+`CardTone` envuelve la tarjeta en una caja `Decorated` (`components/decorator`), que es la que ve el contenedor: por eso lleva
+las clases de layout de la tarjeta (`className`, en `App.tsx`). Dentro de la caja van la tarjeta y sus figuras, que pueden
+sobresalir (ver *Decoración de las tarjetas*).
+
+La nieve (`snow`) no va en las tarjetas sino en toda la pantalla: `components/overlays/PageSnow.tsx` monta dos lienzos
+fijos de `SnowOverlay` con la misma semilla y densidad, y cada uno dibuja una parte de los copos según su profundidad
+(`depthRange`). Los lejanos (la bruma pequeña y tenue) van **detrás** del menú, el tablero y las tarjetas, y los medios y
+cercanos (puntos y cristales) **delante** de todo menos de los diálogos. Para lo de detrás, el contenedor raíz de `App.tsx`
+es `isolate`.
+
+### Decoración de las tarjetas
+
+Las figuras de cada paleta son datos: un archivo `src/theme/decorations/<id de la paleta>.json`, con dos listas por tarjeta
+(`desk`, desde 1360px, y `mobile`). Hoy lo tienen las seis paletas de Navidad. Se editan desde la app:
+
+1. `npm run dev`, y en el modal de apariencia (clic en el logo) elige una paleta de Navidad y pulsa **Editar decoración**.
+2. Pulsa una tarjeta o el menú, agrega figuras y arrástralas, gíralas o cámbiales el tamaño ahí mismo. El panel tiene el resto
+   de sus opciones. Se edita la lista del tamaño de ventana actual; con *Copiar de escritorio / móvil* se parte de la otra.
+3. **Guardar** escribe el JSON, que se sube a git como cualquier otro archivo.
+
+Mientras se edita, los controles del robot y las teclas de movimiento están apagados; el botón de pánico y Esc siguen activos.
+El editor no existe en el build, que solo muestra las figuras, y solo se puede guardar desde el ordenador donde corre
+`npm run dev` (lo hace `vite-plugin-decor.ts`, que solo reescribe los archivos que ya hay en esa carpeta).
+
+Para que otra paleta se pueda decorar, crea su archivo con `{}`. Las figuras de otra temporada se registran como las de
+`decorator/christmas.ts`, y sus textos se traducen en `decor-editor/labels.ts`.
+
+### Sitio de las píldoras
+
+En escritorio, las píldoras de IP, batería, velocidad y volumen van en la barra lateral (por defecto) o sobre el borde de
+arriba del tablero. Se elige en el modal de apariencia (clic en el logo), donde se llaman "Ajustes rápidos", y se guarda en `localStorage` (`pills_layout`),
+aparte del tema. Si la ventana mide menos de 720px de alto no caben en la barra lateral y van al borde, y vuelven solas al
+crecer. En móvil y tablet no cambia nada: los sliders van en el menú, y la IP y la batería en el borde. La lógica está en
+`hooks/usePillsLayout.ts`; si cambia el alto de lo que hay en el menú, hay que revisar ahí ese mínimo.
+
+### Bordes del tablero
+
+Cada paleta puede tener su propio borde decorativo alrededor del tablero de tarjetas. Los bordes viven en
+`src/components/borders/`: cada uno es un componente que se dibuja llenando su contenedor, y `registry.tsx` los
+registra con el espacio que necesitan fuera del tablero (lo que cuelga por debajo y el margen lateral en móvil) y si
+el tablero conserva su barra de scroll propia (las luces la quitan, porque se pisan).
+`BoardBorder.tsx` lo coloca como una capa encima del marco, sin mover las tarjetas, y `App.tsx` reserva ese espacio.
+Hoy hay diez, todos en paletas oscuras para que las luces brillen:
+
+| Borde        | Componente         | Paleta                                |
+| ------------ | ------------------ | ------------------------------------- |
+| `luces`      | `ChristmasBorder`  | *Luces* (Navidad)                     |
+| `calabazas`  | `HalloweenBorder`  | *Calabazas encendidas* (Halloween)    |
+| `brujas`     | `HalloweenBorder`  | *Brujas y calabazas* (Halloween)      |
+| `fantasmas`  | `GhostBorder`      | *Fantasmas* (Halloween)               |
+| `espectros`  | `GhostBorder`      | *Espectros* (Halloween)               |
+| `corazones`  | `ValentineBorder`  | *Corazones* (San Valentín)            |
+| `cuerda`     | `LedRopeBorder`    | *Cuerda LED* (Orgullo)                |
+| `bastones`   | `LedRopeBorder`    | *Bastón de caramelo* (Navidad)        |
+| `enamorados` | `LedRopeBorder`    | *Enamorados* (San Valentín)           |
+| `embrujo`    | `LedRopeBorder`    | *Embrujo* (Halloween)                 |
+
+Los seis primeros (`borders/string-lights/`; `brujas` es `calabazas` y `espectros` es `fantasmas`, con colores afinados a su paleta) son guirnaldas con luces colgando y comparten `string-lights-core.tsx` (el
+cable, el trenzado, el controlador y los patrones de luz). `cuerda`, `bastones`, `enamorados` y `embrujo` (`borders/rope-lights/`) son la misma cuerda LED dibujada en
+un canvas, con otro patrón y otras opciones: lo que la hace de un tema u otro es el patrón (`led-presets.ts`), y con un solo patrón no lleva controlador.
+
+Para añadir un borde nuevo: crea su componente en `borders/`, añade su id a `BoardBorderId` (`theme/index.ts`),
+regístralo en `registry.tsx` y úsalo en una paleta con `border: '<id>'`.
+
+### Imágenes por tema y por paleta
 
 `images.ts` tiene una tabla `THEME_IMAGES[tema][sitio]` con la ruta de la imagen (p. ej. `'src/assets/pepper_navidad.png'`).
-Si se deja `''`, se usa la imagen por defecto del componente. En desarrollo, la consola avisa si una ruta no existe.
+Si se deja `''`, se usa la imagen por defecto del componente. Una paleta puede cambiar las suyas en
+`PALETTE_IMAGES[tema][paleta]` (solo los sitios que cambian): mandan sobre las del tema. Así, *OG* (Original) usa
+`grandecito.svg` y `complete_pepper.png`, y algunas paletas de Halloween llevan el otro Pepper grande. En desarrollo, la consola avisa si una ruta no existe.
 
 ### Agregar una paleta nueva a un tema existente
 
@@ -172,7 +245,13 @@ pride: {
     mi_paleta: {
         label: 'Mi paleta',          // nombre que se ve en el modal
         colors: { FONDO_PAGINA: '#101018', AZUL_PRINCIPAL: '#222244' /* ... */ },
-        cards: [{ fondo: '#222244', tinta: '#F4EEFF' }],
+        // El color de CADA tarjeta (los ids están en `CardId`), y el del menú lateral
+        cards: {
+            controlSeguridad: { fondo: '#222244', tinta: '#F4EEFF' },
+            animations: { fondo: '#222244', tinta: '#F4EEFF' },
+            // ...una entrada por cada id de `CardId` (TypeScript avisa si falta alguna)
+        },
+        sinfonia: { fondo: '#222244' },
     },
 },
 ```

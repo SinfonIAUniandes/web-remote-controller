@@ -3,6 +3,7 @@ import { useRos } from '../../contexts/RosContext';
 import { createTopic, createService } from '../../services/RosManager';
 import { usePanicListener } from '../../services/panic';
 import { COLORS } from '../../theme';
+import { isEditingDecor } from '../../theme/decorStore';
 
 type keys = {
     I: number,
@@ -147,6 +148,8 @@ const HeadMovement = () => {
 
     // Lógica cuando se PRESIONA una tecla (Mover cabeza e iluminar)
     const handleKeyDown = useCallback((event: KeyboardEvent) => {
+        // Decorando las tarjetas, las teclas no mueven el robot (soltarlas sí se atiende, por si había una presionada)
+        if (isEditingDecor()) return;
         const target = event.target as HTMLElement;
         const isInput = ["input", "textarea", "select"].includes(target.localName) ||
             target.isContentEditable;

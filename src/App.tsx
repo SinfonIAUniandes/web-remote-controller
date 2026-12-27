@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 
 import Cameras from "./components/principal/Cameras";
 import PostureControl from "./components/principal/PostureControl";
@@ -10,7 +10,7 @@ import Animations from "./components/principal/Animations";
 import WebService from "./components/servicios/WebService";
 import "./fonts.css";
 import Led from "./components/principal/leds/Led";
-import { COLORS } from "./theme";
+import { COLORS, themeBoardBorder } from "./theme";
 import PictureService from "./components/servicios/PictureService";
 import AudioService from "./components/servicios/AudioService";
 import BreathingBodyControl from "./components/servicios/BreathingBodyControl";
@@ -29,6 +29,14 @@ import ScrollFade from "./components/layout/ScrollFade";
 import CardTone from "./components/layout/CardTone";
 import { useScrollHints } from "./hooks/useScrollHints";
 import { useThemeImage } from "./theme/useThemeImage";
+import { useTheme } from "./theme/useTheme";
+import BoardBorder from "./components/borders/BoardBorder";
+import PageSnow from "./components/overlays/PageSnow";
+import { boardBorderSpace, boardHasScrollbar } from "./components/borders/registry";
+import { useIsEditingDecor } from "./theme/decorStore";
+
+// Editor de la decoración de las tarjetas: solo con `npm run dev`, que es donde puede guardar. El build no lo incluye
+const DecorEditor = import.meta.env.DEV ? lazy(() => import("./components/decor-editor/DecorEditor")) : null;
 
 const App = () => {
     // Pestaña visible: 'principal', 'servicios' o 'scripts' (la cambia el menú lateral)
@@ -44,6 +52,14 @@ const App = () => {
     // Pepper grande de Servicios: la imagen del tema actual (ver theme/images.ts), o la de por defecto
     const pepperImage = useThemeImage("pepperServicios", completePepper);
 
+    // Borde decorativo del tablero según la paleta (ver components/borders). Si lo hay, la línea lisa del marco se hace
+    // transparente (conserva su grosor, así nada se mueve) y se reserva el espacio que el borde necesita fuera del marco:
+    // abajo (lo que cuelga) y a los lados en pantallas pequeñas. En escritorio el alto es fijo, así que el tablero se acorta.
+    const { theme, palette } = useTheme();
+    const boardBorder = themeBoardBorder(theme, palette);
+    const editingDecor = useIsEditingDecor();
+    const borderSpace = boardBorderSpace(boardBorder);
+
     // Los tres tableros están apilados en el mismo sitio: solo el de la pestaña activa se ve y recibe clics
     const boardVisibility = (tab: string) => {
         const active = activeTab === tab;
@@ -58,11 +74,14 @@ const App = () => {
 
     return (
         <div
-            className="flex min-h-screen w-full flex-col items-center overflow-x-hidden desk:h-screen desk:min-h-0 desk:overflow-hidden"
+            className="isolate flex min-h-screen w-full flex-col items-center overflow-x-hidden desk:h-screen desk:min-h-0 desk:overflow-hidden"
             style={{ backgroundColor: COLORS.FONDO_PAGINA }}
         >
+            {/* Nieve de la paleta por toda la pantalla. `isolate` arriba hace de este div un contexto de apilado: así los copos lejanos (z-index -1) quedan sobre el fondo de la página y bajo todo lo demás */}
+            <PageSnow />
+            {DecorEditor && editingDecor && <Suspense><DecorEditor /></Suspense>}
             <main
-                className="flex w-full flex-col items-center overflow-x-hidden px-3 py-5 sm:px-5 desk:h-full desk:min-h-0"
+                className="flex w-full flex-col items-center overflow-x-hidden px-3 py-5 sm:px-5 desk:h-full desk:min-h-0 desk:overflow-hidden"
             >
                 <div
                     className="flex w-full max-w-[1340px] flex-col gap-5 desk:h-full desk:min-h-0"
@@ -73,7 +92,7 @@ const App = () => {
                         {/* ── MENÚ LATERAL ── */}
                         {/* Desde `desk` (1360px) la pantalla es de alto fijo: el menú ocupa todo el alto a la izquierda y no se mueve; por debajo va arriba a todo el ancho */}
                         <div className="flex w-full shrink-0 flex-col gap-3 desk:h-full desk:min-h-0 desk:w-[220px]">
-                            <aside className="w-full shrink-0 overflow-hidden desk:flex desk:min-h-0 desk:flex-1 desk:flex-col">
+                            <aside className="w-full shrink-0 desk:flex desk:min-h-0 desk:flex-1 desk:flex-col">
                                 <LateralMenu activeTab={activeTab} setActiveTab={setActiveTab} />
                             </aside>
 
@@ -83,8 +102,12 @@ const App = () => {
                         {/* ── TABLEROS (uno por pestaña, apilados) ── */}
                         {/* El borde azul es el "marco" fijo del alto de la pantalla; lo que scrollea es el contenido de adentro */}
                         <div
-                            className="relative min-h-0 w-full min-w-0 flex-1 rounded-[25px] border-[5px] mt-4 desk:mt-3 desk:h-full desk:w-[1084px]"
-                            style={{ borderColor: COLORS.BORDE_TABLERO }}
+                            className="relative min-h-0 min-w-0 flex-1 rounded-[25px] border-[5px] mt-4 mx-[var(--board-side)] mb-[var(--board-bottom)] desk:mt-3 desk:mx-0 desk:mb-0 desk:h-[calc(100%-var(--board-bottom))] desk:w-[1084px]"
+                            style={{
+                                borderColor: boardBorder ? "transparent" : COLORS.BORDE_TABLERO,
+                                "--board-side": `${borderSpace.side}px`,
+                                "--board-bottom": `${borderSpace.bottom}px`,
+                            } as React.CSSProperties}
                         >
                             {/* Sin overflow-hidden en el marco para que las píldoras del borde puedan salirse de él; el recorte redondeado (radio interno 25-5=20px) lo hace el contenedor que scrollea */}
                             <div
@@ -103,16 +126,16 @@ const App = () => {
                                         <div
                                             className="flex min-w-0 grow basis-[400px] flex-col gap-6 desk:h-full desk:grow-0 desk:justify-around"
                                         >
-                                            <CardTone index={0}><ControlSeguridad /></CardTone>
-                                            <CardTone index={1}><Animations /></CardTone>
-                                            <CardTone index={2}><Texto /></CardTone>
-                                            <CardTone index={3}><Led /></CardTone>
+                                            <CardTone card="controlSeguridad"><ControlSeguridad /></CardTone>
+                                            <CardTone card="animations"><Animations /></CardTone>
+                                            <CardTone card="texto"><Texto /></CardTone>
+                                            <CardTone card="led"><Led /></CardTone>
                                         </div>
                                         <div
                                             className="flex min-w-0 grow basis-[580px] flex-col gap-6 desk:h-full desk:grow-0 desk:justify-around"
                                         >
-                                            <CardTone index={5}><Cameras visible={activeTab === "principal"} /></CardTone>
-                                            <CardTone index={4}><PostureControl /></CardTone>
+                                            <CardTone card="cameras"><Cameras visible={activeTab === "principal"} /></CardTone>
+                                            <CardTone card="postureControl"><PostureControl /></CardTone>
                                         </div>
                                     </section>
 
@@ -121,24 +144,24 @@ const App = () => {
                                         className={`${servicios.position} grid w-full grid-cols-1 gap-6 p-4 transition-opacity duration-300 ease-in-out sm:p-6 md:grid-cols-2 desk:absolute desk:left-0 desk:top-0 desk:grid desk:h-full desk:grid-cols-4 desk:grid-rows-[190px_190px_190px_240px] desk:gap-x-11 desk:gap-y-5 desk:p-[30px]`}
                                         style={servicios.style}
                                     >
-                                        <CardTone index={0} className="h-full w-full md:col-start-1 md:row-start-1 desk:col-[1/3] desk:row-[1]">
+                                        <CardTone card="webService" className="h-full w-full md:col-start-1 md:row-start-1 desk:col-[1/3] desk:row-[1]">
                                             <WebService />
                                         </CardTone>
-                                        <CardTone index={2} className="h-full w-full col-span-1 md:col-span-2 desk:col-span-4 desk:row-2">
+                                        <CardTone card="audioService" className="h-full w-full col-span-1 md:col-span-2 desk:col-span-4 desk:row-2">
                                             <AudioService />
                                         </CardTone>
-                                        <CardTone index={3} className="flex h-full w-full items-start md:col-span-2 desk:col-[1/3] desk:row-[3]">
+                                        <CardTone card="breathingBody" className="flex h-full w-full items-start md:col-span-2 desk:col-[1/3] desk:row-[3]">
                                             <BreathingBodyControl />
                                         </CardTone>
                                         {/* Alineamos los componentes de movimiento al final de su celda (bottom). En tablet (md) van apilados en la columna izquierda y Pepper de pie ocupa la derecha */}
-                                        <CardTone index={2} className="z-[2] flex h-full w-full items-end md:col-start-1 md:row-start-4 desk:col-[1/2] desk:row-[4]">
+                                        <CardTone card="movement" className="z-[2] flex h-full w-full items-end md:col-start-1 md:row-start-4 desk:col-[1/2] desk:row-[4]">
                                             {/* Este componente nunca se desmonta, por lo que presionar "w" funcionará siempre */}
                                             <Movement />
                                         </CardTone>
-                                        <CardTone index={1} className="flex h-full w-full items-end md:col-start-1 md:row-start-5 desk:col-[2/3] desk:row-[4]">
+                                        <CardTone card="headMovement" className="flex h-full w-full items-end md:col-start-1 md:row-start-5 desk:col-[2/3] desk:row-[4]">
                                             <HeadMovement />
                                         </CardTone>
-                                        <CardTone index={1} className="h-full w-full md:col-start-2 md:row-start-1 desk:col-[3/5] desk:row-[1]">
+                                        <CardTone card="pictureService" className="h-full w-full md:col-start-2 md:row-start-1 desk:col-[3/5] desk:row-[1]">
                                             <PictureService />
                                         </CardTone>
 
@@ -146,13 +169,13 @@ const App = () => {
                                         <div
                                             className="flex h-full flex-col gap-6 md:col-span-2 desk:col-[3/5] desk:row-[3/5]"
                                         >
-                                            <CardTone index={4} className="flex flex-1 items-center">
+                                            <CardTone card="autonomousLife" className="flex flex-1 items-center">
                                                 <AutonomousLife />
                                             </CardTone>
-                                            <CardTone index={5} className="flex flex-1 items-center">
+                                            <CardTone card="tracker" className="flex flex-1 items-center">
                                                 <Tracker />
                                             </CardTone>
-                                            <CardTone index={0} className="flex flex-1 items-center">
+                                            <CardTone card="tabletVisibility" className="flex flex-1 items-center">
                                                 <TabletVisibility />
                                             </CardTone>
                                         </div>
@@ -175,10 +198,10 @@ const App = () => {
                                         className={`${scripts.position} flex w-full flex-col gap-[30px] p-4 transition-opacity duration-300 ease-in-out sm:p-6 desk:absolute desk:left-0 desk:top-0 desk:flex desk:h-full desk:p-[30px]`}
                                         style={scripts.style}
                                     >
-                                        <CardTone index={0}><QuickAction /></CardTone>
+                                        <CardTone card="quickAction"><QuickAction /></CardTone>
                                         <div className="flex flex-col items-stretch gap-6 lg:flex-row lg:items-start lg:justify-between">
-                                            <CardTone index={1}><HotWords scripts={sessionScripts} /></CardTone>
-                                            <CardTone index={2}>
+                                            <CardTone card="hotWords" className="w-full max-w-[350px]"><HotWords scripts={sessionScripts} /></CardTone>
+                                            <CardTone card="scriptsCreator">
                                                 <ScriptsCreator
                                                     sessionScripts={sessionScripts}
                                                     setSessionScripts={setSessionScripts}
@@ -193,7 +216,9 @@ const App = () => {
                             <ScrollFade edge="top" visible={canScrollUp} />
                             <ScrollFade edge="bottom" visible={canScrollDown} />
 
-                            <CustomScrollbar scrollRef={scrollRef} />
+                            {boardHasScrollbar(boardBorder) && <CustomScrollbar scrollRef={scrollRef} />}
+
+                            {boardBorder && <BoardBorder id={boardBorder} />}
 
                             <BoardBorderPills />
                         </div>

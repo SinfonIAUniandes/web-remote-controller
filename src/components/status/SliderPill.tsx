@@ -13,8 +13,10 @@ type SliderPillProps = {
     dangerAbove?: number;
     // Aviso mostrado mientras el valor está en la zona de riesgo (tooltip, lectores de pantalla y, con showHint, un cartel bajo la píldora)
     dangerHint?: string;
-    // Cartel flotante bajo la píldora; solo tiene sitio sobre el borde del tablero
+    // Cartel flotante bajo la píldora, en una línea (con `fill`, pegado a ella y de su mismo ancho)
     showHint?: boolean;
+    // La píldora llena el ancho de su contenedor y la barra se estira (barra lateral); si no, mide lo que su contenido
+    fill?: boolean;
     // Icono alternativo (p. ej. una alerta) mientras el valor está en la zona de riesgo
     dangerIcon?: LucideIcon;
 };
@@ -33,6 +35,7 @@ const SliderPill = ({
     dangerAbove,
     dangerHint,
     showHint = false,
+    fill = false,
     dangerIcon,
 }: SliderPillProps) => {
     const trackRef = useRef<HTMLDivElement>(null);
@@ -76,8 +79,9 @@ const SliderPill = ({
     return (
         <div
             title={`${label}: ${value}%${hint ? ` · ${hint}` : ""}`}
-            className="relative inline-flex h-8 items-center gap-2 rounded-full border-2 border-solid px-2.5 font-['Nunito'] shadow-[0_2px_6px_rgba(0,0,0,0.25)] transition-colors duration-200"
-            style={{ backgroundColor: colors.pill, color: colors.text, borderColor: colors.outline }}
+            className={`relative h-8 items-center gap-2 rounded-full border-2 border-solid px-2.5 font-['Nunito'] shadow-[0_2px_6px_rgba(0,0,0,0.25)] transition-colors duration-200 ${fill ? "flex w-full" : "inline-flex"}`}
+            // En la barra lateral el contorno (del color del borde del tablero) sobra: se fundiría con el menú y la píldora parecería más estrecha
+            style={{ backgroundColor: colors.pill, color: colors.text, borderColor: fill && !isDanger ? "transparent" : colors.outline }}
         >
             <Icon aria-hidden="true" size={18} strokeWidth={2.5} className="shrink-0" />
 
@@ -101,7 +105,7 @@ const SliderPill = ({
                 }}
                 onPointerUp={() => setIsDragging(false)}
                 onPointerCancel={() => setIsDragging(false)}
-                className="group relative flex h-8 w-[104px] cursor-pointer touch-none items-center outline-none"
+                className={`group relative flex h-8 cursor-pointer touch-none items-center outline-none ${fill ? "min-w-0 flex-1" : "w-[104px]"}`}
             >
                 {/* Riel */}
                 <div className="h-1.5 w-full rounded-full transition-colors duration-200" style={{ backgroundColor: colors.rail }} />
@@ -139,7 +143,9 @@ const SliderPill = ({
             {showHint && hint && (
                 <div
                     role="status"
-                    className="pointer-events-none absolute left-1/2 top-full z-10 mt-2 -translate-x-1/2 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-bold leading-none text-[var(--c-texto-sobre-rojo)] shadow-[0_2px_6px_rgba(0,0,0,0.3)]"
+                    className={`pointer-events-none absolute left-1/2 top-full z-10 -translate-x-1/2 py-1 font-bold text-[var(--c-texto-sobre-rojo)] shadow-[0_2px_6px_rgba(0,0,0,0.3)] ${
+                        fill ? "mt-1 w-full whitespace-nowrap rounded-full px-2 text-center text-[11px] leading-none" : "mt-2 whitespace-nowrap rounded-full px-3 text-[11px] leading-none"
+                    }`}
                     style={{ backgroundColor: COLORS.ROJO }}
                 >
                     {hint}

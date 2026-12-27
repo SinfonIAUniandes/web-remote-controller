@@ -21,7 +21,7 @@ export const loadTheme = (): ThemeSelection => {
             return { theme, palette };
         }
     } catch { /* localStorage puede no estar disponible */ }
-    return { theme: 'default' };
+    return { theme: 'default', palette: defaultPaletteId('default') };
 };
 
 // La selección vive fuera de React para que la compartan todos los componentes que la usan (el menú que la cambia y
